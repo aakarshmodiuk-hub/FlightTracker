@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI160 Family Tracker — Control Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{background:#020617;color:#e2e8f0}
+  .card{background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.16)}
+  input,select,textarea{background:#0f172a;border:1px solid #334155;color:#e2e8f0}
+</style>
+</head>
+<body class="min-h-screen">
+<div class="mx-auto max-w-md px-4 py-6">
+  <h1 class="text-2xl font-black text-white">AI160 Control Panel</h1>
+  <p class="mt-1 text-sm text-slate-400">Manage Damini’s family tracker and create a share link.</p>
+
+  <section class="card mt-5 rounded-3xl p-4">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Flight mode</h2>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button data-mode="nov30" class="modeBtn rounded-2xl px-3 py-3 text-sm font-bold">Mon, 30 Nov<br><span class="text-xs font-normal opacity-70">Live</span></button>
+      <button data-mode="nov28" class="modeBtn rounded-2xl px-3 py-3 text-sm font-bold">Sat, 28 Nov<br><span class="text-xs font-normal opacity-70">Test</span></button>
+    </div>
+  </section>
+
+  <section class="card mt-4 rounded-3xl p-4">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Live overrides</h2>
+    <label class="mt-4 block text-xs font-bold uppercase text-slate-400">Status override</label>
+    <select id="status" class="mt-1 w-full rounded-xl px-3 py-3 text-sm">
+      <option value="Auto">Auto</option>
+      <option>Scheduled</option><option>Boarding Now</option><option>Delayed</option>
+      <option>In Flight</option><option>Landed Safely</option>
+    </select>
+
+    <label class="mt-4 block text-xs font-bold uppercase text-slate-400">Updated landing time (IST)</label>
+    <input id="eta" type="time" class="mt-1 w-full rounded-xl px-3 py-3 text-sm">
+
+    <label class="mt-4 block text-xs font-bold uppercase text-slate-400">Departure gate (LGW)</label>
+    <input id="gate" inputmode="numeric" placeholder="e.g. 31" class="mt-1 w-full rounded-xl px-3 py-3 text-sm">
+
+    <label class="mt-4 block text-xs font-bold uppercase text-slate-400">Delay (minutes)</label>
+    <input id="delay" type="number" min="0" placeholder="0" class="mt-1 w-full rounded-xl px-3 py-3 text-sm">
+
+    <label class="mt-4 block text-xs font-bold uppercase text-slate-400">Family status banner note</label>
+    <textarea id="note" rows="3" placeholder="Optional reassurance or pickup information" class="mt-1 w-full rounded-xl px-3 py-3 text-sm"></textarea>
+
+    <button id="resetBtn" class="mt-4 w-full rounded-2xl bg-slate-800 px-3 py-3 text-sm font-black text-white active:scale-95">Reset all</button>
+  </section>
+
+  <section class="card mt-4 rounded-3xl p-4">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Damini’s bobblehead photo</h2>
+    <input id="photo" type="file" accept="image/*" class="mt-3 w-full text-sm">
+    <div class="mt-3 flex items-center gap-3">
+      <img id="preview" class="hidden h-16 w-16 rounded-full object-cover border-2 border-emerald-400" alt="Preview">
+      <button id="clearPhoto" class="rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-white">Remove photo</button>
+    </div>
+    <p class="mt-2 text-xs text-slate-500">Saved privately in this browser using localStorage.</p>
+  </section>
+
+  <section class="card mt-4 rounded-3xl p-4">
+    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Shareable family link</h2>
+    <div id="link" class="mt-3 break-all rounded-2xl bg-slate-950 p-3 text-xs text-emerald-300"></div>
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      <button id="copyLink" class="rounded-2xl bg-emerald-500 px-3 py-3 text-sm font-black text-slate-950 active:scale-95">Copy family link</button>
+      <a id="waLink" target="_blank" rel="noopener" class="rounded-2xl bg-emerald-600 px-3 py-3 text-center text-sm font-black text-white active:scale-95">Share on WhatsApp</a>
+    </div>
+  </section>
+</div>
+
+<script>
+const status=document.getElementById('status'), eta=document.getElementById('eta'), gate=document.getElementById('gate'),
+delay=document.getElementById('delay'), note=document.getElementById('note'), link=document.getElementById('link');
+let mode='nov30';
+
+function buildLink(){
+  const p=new URLSearchParams();
+  p.set('flight',mode);
+  if(status.value!=='Auto') p.set('status',status.value);
+  if(eta.value) p.set('eta',eta.value);
+  if(gate.value) p.set('gate',gate.value);
+  if(delay.value) p.set('delay',delay.value);
+  if(note.value.trim()) p.set('note',note.value.trim());
+  const wishes=localStorage.getItem('damini_wishes')||'0';
+  p.set('wishes',wishes);
+  const url=new URL('index.html',location.href); url.search=p.toString();
+  const final=mode==='nov30'?url.href:url.href;
+  link.textContent=final;
+  document.getElementById('waLink').href='https://wa.me/?text='+encodeURIComponent('Damini’s AI160 family tracker ✈️\n\n'+final);
+  return final;
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.modeBtn').forEach(b=>{
+    const on=b.dataset.mode===m;
+    b.className='modeBtn rounded-2xl px-3 py-3 text-sm font-bold '+(on?'bg-emerald-500 text-slate-950':'bg-slate-900 text-slate-300');
+  });
+  buildLink();
+}
+document.querySelectorAll('.modeBtn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+[status,eta,gate,delay,note].forEach(el=>el.addEventListener('input',buildLink));
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  status.value='Auto'; eta.value=''; gate.value=''; delay.value=''; note.value=''; buildLink();
+});
+document.getElementById('copyLink').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText(link.textContent); document.getElementById('copyLink').textContent='Copied!'; setTimeout(()=>document.getElementById('copyLink').textContent='Copy family link',1500);}catch(e){}
+});
+document.getElementById('photo').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const size=360, c=document.createElement('canvas'); c.width=c.height=size;
+      const ctx=c.getContext('2d');
+      const s=Math.min(img.width,img.height);
+      ctx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,size,size);
+      const data=c.toDataURL('image/jpeg',.85);
+      localStorage.setItem('damini_bobble_photo',data);
+      showPhoto(data);
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+function showPhoto(data){ const p=document.getElementById('preview'); p.src=data; p.classList.remove('hidden'); }
+document.getElementById('clearPhoto').addEventListener('click',()=>{ localStorage.removeItem('damini_bobble_photo'); document.getElementById('preview').classList.add('hidden'); });
+const saved=localStorage.getItem('damini_bobble_photo'); if(saved) showPhoto(saved);
+setMode('nov30');
+</script>
+</body>
+</html>
