@@ -225,8 +225,21 @@ function applyOverrides(){
   const dep=new Date(F.dep.t), scheduledArr=new Date(F.arr.t);
   let arrival=scheduledArr, status=overrides.status;
   const delayMin=Number(overrides.delay)||0;
-  if(overrides.eta) arrival=new Date(overrides.eta);
-  else if(delayMin) arrival=new Date(scheduledArr.getTime()+delayMin*60000);
+  if(overrides.eta){
+    const e=overrides.eta;
+    if(/^\d{1,2}:\d{2}$/.test(e)){
+      const ymd=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(scheduledArr);
+      const parts=e.split(':');
+      let cand=new Date(ymd+'T'+parts[0].padStart(2,'0')+':'+parts[1]+':00+05:30');
+      if(!isNaN(cand)){
+        if(cand.getTime()<scheduledArr.getTime()-12*3600000) cand=new Date(cand.getTime()+86400000);
+        arrival=cand;
+      }
+    } else {
+      const d=new Date(e);
+      if(!isNaN(d)) arrival=d;
+    }
+  } else if(delayMin) arrival=new Date(scheduledArr.getTime()+delayMin*60000);
 
   if(status==='Auto'){
     const now=Date.now();
@@ -280,6 +293,13 @@ function render(){
   document.getElementById('distFlown').textContent=Math.round(totalKm*frac)+' km';
   document.getElementById('distRemaining').textContent=Math.round(totalKm*(1-frac))+' km';
   if(mapReady && planeMarker) planeMarker.attr('transform',`translate(${projection(pos)}) rotate(${bearing(pos,AMD)})`);
+  if(mapReady && flownPath && window.pathGen){
+    if(frac>0.002){
+      const pts=[];
+      for(let i=0;i<=40;i++) pts.push(interpolate(LGW,pos,i/40));
+      flownPath.attr('d',window.pathGen({type:'LineString',coordinates:pts}));
+    } else flownPath.attr('d',null);
+  }
 }
 function bearing(a,b){
   const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1]));
@@ -315,6 +335,7 @@ function initMap(){
   const projection=d3.geoNaturalEarth1().fitExtent([[8,8],[width-8,height-8]],{type:'Sphere'});
   window.projection=projection;
   const path=d3.geoPath(projection);
+  window.pathGen=path;
   const g=svg.append('g');
   g.append('path').attr('d',path({type:'Sphere'})).attr('fill','#0b1220').attr('stroke','#1e293b');
   const graticule=d3.geoGraticule10();
@@ -328,7 +349,6 @@ function initMap(){
         .attr('fill','#111c31').attr('stroke','rgba(148,163,184,.18)')
         .attr('stroke-width',.4)
         .each(function(d){ if(['United Kingdom','India'].includes(d.properties.name)) d3.select(this).attr('fill','#134e4a').attr('stroke','#34d399').attr('stroke-width',.8); });
-      const great=d3.geoGreatArc?d3.geoGreatArc():null;
       const route={type:'LineString',coordinates:[LGW,AMD]};
       g.append('path').attr('d',path(route)).attr('fill','none').attr('stroke','rgba(52,211,153,.35)').attr('stroke-width',2).attr('stroke-dasharray','5 6');
       flownPath=g.append('path').attr('fill','none').attr('stroke','#34d399').attr('stroke-width',3).attr('stroke-linecap','round');
