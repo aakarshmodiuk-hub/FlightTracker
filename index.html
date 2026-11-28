@@ -374,8 +374,13 @@ document.getElementById('copyBtn').addEventListener('click',async()=>{
 });
 
 function loadPhoto(){
-  const p=localStorage.getItem('damini_bobble_photo');
-  if(p){ const img=document.getElementById('avatarImg'); img.src=p; img.classList.remove('hidden'); document.getElementById('avatarFallback').classList.add('hidden'); }
+  const p = localStorage.getItem('damini_bobble_photo') || 'damini-bobble.jpg';
+  const img = document.getElementById('avatarImg');
+  img.onload = () => {
+    img.classList.remove('hidden');
+    document.getElementById('avatarFallback').classList.add('hidden');
+  };
+  img.src = p;
 }
 loadPhoto(); updateWishes(); initMap(); render(); sync();
 setInterval(render,1000); setInterval(sync,60000);
