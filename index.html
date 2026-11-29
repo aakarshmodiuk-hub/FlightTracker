@@ -36,7 +36,8 @@
       <span class="absolute -right-1 -top-1 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">VIP</span>
     </button>
     <h1 class="mt-3 text-2xl font-black tracking-tight text-white">Damini’s AI160 Tracker</h1>
-    <p class="mt-1 text-sm text-slate-400">Air India • London Gatwick → Ahmedabad</p>
+    <p class="mt-1 text-sm font-semibold text-slate-300">Air India Flight AI160 • Boeing 777-300ER</p>
+    <p class="text-sm text-slate-400">London Gatwick (LGW) → Ahmedabad (AMD)</p>
     <div class="mt-3 flex items-center justify-center gap-2">
       <span class="pulse-dot h-2 w-2 rounded-full bg-emerald-400"></span>
       <span id="statusPill" class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-300">Scheduled</span>
@@ -82,7 +83,7 @@
   <section class="card mt-4 overflow-hidden rounded-3xl">
     <div class="map-wrap relative bg-slate-950">
       <svg id="map" class="absolute inset-0 h-full w-full"></svg>
-      <div class="pointer-events-none absolute left-3 top-3 rounded-full bg-slate-950/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">LGW → AMD</div>
+      <div class="pointer-events-none absolute left-3 top-3 rounded-full bg-slate-950/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">AI160 • LGW → AMD</div>
     </div>
     <div class="grid grid-cols-2 gap-3 p-4">
       <div class="rounded-2xl bg-slate-900/70 p-3">
@@ -386,7 +387,7 @@ function statusMessage(){
   const landing=document.getElementById('landingTime').textContent;
   const pickup=document.getElementById('pickupTime').textContent.replace(' IST','');
   const remaining=document.getElementById('arrivalCountdown').textContent;
-  return `Damini’s Air India AI160 update ✈️\n\nLanding in Ahmedabad: ${landing} IST\nEstimated airport pickup: ${pickup} IST\nTime until landing: ${remaining}\n\nTrack live: ${location.href}`;
+  return `Damini’s Air India flight AI160 update ✈️\nLondon Gatwick (LGW) → Ahmedabad (AMD)\n\nLanding in Ahmedabad: ${landing} IST\nEstimated airport pickup: ${pickup} IST\nTime until landing: ${remaining}\n\nTrack live: ${location.href}`;
 }
 document.getElementById('whatsappBtn').href='https://wa.me/?text='+encodeURIComponent(statusMessage());
 document.getElementById('copyBtn').addEventListener('click',async()=>{
