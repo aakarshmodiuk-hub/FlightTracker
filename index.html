@@ -311,9 +311,15 @@ function bearing(a,b){
 }
 
 async function fetchJson(url){
-  const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  return r.json();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const r=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  } finally{
+    clearTimeout(timer);
+  }
 }
 
 function extractAircraft(json){
@@ -333,7 +339,13 @@ function extractAircraft(json){
 }
 
 async function tryEndpoint(url){
-  const attempts=['https://proxy.cors.dev/'+url, url];
+  const encoded=encodeURIComponent(url);
+  const attempts=[
+    'https://corsproxy.io/?url='+encoded,
+    'https://api.allorigins.win/raw?url='+encoded,
+    'https://proxy.cors.dev/'+url,
+    url
+  ];
   let reason='no response';
   for(const attempt of attempts){
     try{
@@ -342,7 +354,9 @@ async function tryEndpoint(url){
       if(aircraft) return {aircraft};
       reason='no aircraft';
     }catch(error){
-      reason=(error&&error.message)?error.message:'blocked/network error';
+      if(error && error.name==='AbortError') reason='timeout';
+      else if(error && error.message) reason=error.message;
+      else reason='network blocked';
     }
   }
   return {reason};
