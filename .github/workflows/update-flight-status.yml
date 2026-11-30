@@ -1,0 +1,69 @@
+name: Update flight status
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flight-status
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check tracking window (ends 2026-11-30 23:30 UTC)
+        id: gate
+        run: |
+          if [ "$(date -u +%s)" -gt "$(date -u -d '2026-11-30T23:30:00Z' +%s)" ]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "Tracking window has ended."
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.active == 'true'
+
+      - name: Fetch SerpApi flight status
+        if: steps.gate.outputs.active == 'true'
+        env:
+          SERPAPI_API: ${{ secrets.SERPAPI_API }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, urllib.parse, urllib.request
+          params = {
+              'engine': 'google',
+              'q': 'Air India AI160 flight status',
+              'api_key': os.environ['SERPAPI_API'],
+          }
+          url = 'https://serpapi.com/search?' + urllib.parse.urlencode(params)
+          with urllib.request.urlopen(url, timeout=30) as response:
+              data = json.load(response)
+          result = data.get('flight_result') or {}
+          public = {
+              'flight': 'AI160',
+              'callsign': 'AIC160',
+              'date': '2026-11-30',
+              'status': result.get('status'),
+              'departure': result.get('departure_airport'),
+              'arrival': result.get('arrival_airport'),
+              'updated_at': result.get('updated_at'),
+              'fetched_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }
+          with open('flight-status.json', 'w') as handle:
+              json.dump(public, handle, indent=2)
+          PY
+
+      - name: Commit status
+        if: steps.gate.outputs.active == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flight-status.json
+          git diff --cached --quiet || git commit -m "Update AI160 flight status"
+          git push
