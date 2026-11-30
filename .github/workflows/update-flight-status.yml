@@ -36,24 +36,69 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime, json, os, urllib.parse, urllib.request
-          params = {
-              'engine': 'google',
-              'q': 'Air India AI160 flight status',
-              'api_key': os.environ['SERPAPI_API'],
-          }
-          url = 'https://serpapi.com/search?' + urllib.parse.urlencode(params)
-          with urllib.request.urlopen(url, timeout=30) as response:
-              data = json.load(response)
-          result = data.get('flight_result') or {}
+
+          TARGET = '2026-11-30'
+          QUERIES = ['AI 160', 'Air India AI160', 'AI160 flight status']
+          TZ = {'LGW': 'Europe/London', 'AMD': 'Asia/Kolkata'}
+
+          def search(query):
+              params = {'engine': 'google', 'q': query, 'hl': 'en', 'gl': 'uk', 'api_key': os.environ['SERPAPI_API']}
+              url = 'https://serpapi.com/search?' + urllib.parse.urlencode(params)
+              with urllib.request.urlopen(url, timeout=40) as response:
+                  return json.load(response)
+
+          attempts = []
+          flight_result = None
+          used = None
+          for query in QUERIES:
+              try:
+                  data = search(query)
+              except Exception as error:
+                  attempts.append(query + ': ' + str(error))
+                  continue
+              found = data.get('flight_result')
+              attempts.append(query + ': ' + ('flight_result found' if found else 'no flight_result'))
+              if found:
+                  flight_result = found
+                  used = query
+                  break
+
+          dates = (flight_result or {}).get('dates') or []
+          entry = None
+          for item in dates:
+              if item.get('date') == TARGET and item.get('departure_airport'):
+                  entry = item
+                  break
+
+          def airport(info, delay):
+              if not info:
+                  return None
+              gate = info.get('gate')
+              return {
+                  'name': info.get('city'),
+                  'id': info.get('id'),
+                  'time': info.get('time'),
+                  'scheduled_time': info.get('scheduled_time'),
+                  'timezone': TZ.get(info.get('id'), 'UTC'),
+                  'terminal': info.get('terminal'),
+                  'gate': None if gate in (None, '', '-') else gate,
+                  'status': info.get('status'),
+                  'delay_minutes': delay,
+              }
+
+          meta = (entry or {}).get('metadata') or {}
           public = {
               'flight': 'AI160',
               'callsign': 'AIC160',
-              'date': '2026-11-30',
-              'status': result.get('status'),
-              'departure': result.get('departure_airport'),
-              'arrival': result.get('arrival_airport'),
-              'updated_at': result.get('updated_at'),
+              'date': TARGET,
+              'status': (entry or {}).get('status') or meta.get('status'),
+              'departure': airport((entry or {}).get('departure_airport'), meta.get('departure_delay')),
+              'arrival': airport((entry or {}).get('arrival_airport'), meta.get('arrival_delay')),
+              'updated_at': (entry or {}).get('updated_at'),
               'fetched_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'query_used': used,
+              'available_dates': (flight_result or {}).get('available_dates'),
+              'attempts': attempts,
           }
           with open('flight-status.json', 'w') as handle:
               json.dump(public, handle, indent=2)
