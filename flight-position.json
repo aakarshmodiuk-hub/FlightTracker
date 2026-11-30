@@ -1,7 +1,7 @@
 {
   "callsign": "AIC160",
   "found": false,
-  "fetched_at_utc": "2026-11-30T20:23:28.772377+00:00",
+  "fetched_at_utc": "2026-11-30T21:14:17.816905+00:00",
   "attempts": [
     "airplanes.live: HTTP Error 403: Forbidden",
     "adsb.one: HTTP Error 403: Forbidden",
