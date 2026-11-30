@@ -14,7 +14,7 @@
   body { background:#020617; color:#e2e8f0; -webkit-tap-highlight-color:transparent; }
   .card { background:rgba(15,23,42,.82); border:1px solid rgba(148,163,184,.16); backdrop-filter:blur(10px); }
   .bob { animation: bob 2.6s ease-in-out infinite; transform-origin:50% 90%; }
-  @keyframes bob { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-9px) rotate(3deg)} }
+  @keyframes bob { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-7px) rotate(3deg)} }
   .boing { animation: boing .55s cubic-bezier(.2,2.4,.4,1); }
   @keyframes boing { 0%{transform:scale(1)} 35%{transform:scale(1.18) rotate(-7deg)} 70%{transform:scale(.94) rotate(5deg)} 100%{transform:scale(1)} }
   .pulse-dot { animation:pulse 1.6s ease-in-out infinite; }
@@ -22,188 +22,146 @@
   .heart { position:fixed; pointer-events:none; z-index:60; animation:float 1.7s ease-out forwards; font-size:22px; }
   @keyframes float { 0%{opacity:1; transform:translateY(0) scale(.7)} 100%{opacity:0; transform:translateY(-120px) scale(1.35)} }
   .map-wrap { aspect-ratio:4/3; }
-  .no-scrollbar::-webkit-scrollbar { display:none; }
 </style>
 </head>
 <body class="min-h-screen antialiased">
-<div class="mx-auto max-w-md px-4 pb-28 pt-5">
+<div class="mx-auto max-w-md space-y-4 px-4 pb-24 pt-5">
 
-  <!-- Header -->
+  <!-- 1. Header -->
   <header class="card rounded-3xl p-4 text-center">
-    <button id="avatarBtn" class="mx-auto block relative rounded-3xl" aria-label="Send love to Damini">
-      <div id="avatar" class="bob mx-auto h-32 w-32 overflow-hidden rounded-3xl border-4 border-emerald-400/70 bg-slate-900 shadow-xl shadow-emerald-500/20">
+    <button id="avatarBtn" class="relative mx-auto block rounded-3xl" aria-label="Send love to Damini">
+      <div id="avatar" class="bob mx-auto h-24 w-24 overflow-hidden rounded-3xl border-4 border-emerald-400/70 bg-slate-900 shadow-xl shadow-emerald-500/20">
         <div id="avatarFallback" class="flex h-full w-full items-center justify-center text-4xl">👩🏽‍✈️</div>
         <img id="avatarImg" class="hidden h-full w-full object-cover object-top" alt="Damini">
       </div>
       <span class="absolute -right-1 -top-1 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">VIP</span>
     </button>
-    <h1 class="mt-3 text-2xl font-black tracking-tight text-white">Damini’s AI160 Tracker</h1>
-    <p class="mt-1 text-sm font-semibold text-slate-300">Air India Flight AI160 • Boeing 777-300ER</p>
+    <h1 class="mt-3 text-xl font-black tracking-tight text-white">Damini’s AI160 Tracker</h1>
+    <p class="mt-1 text-sm text-slate-300">Air India AI160 • Boeing 777-300ER</p>
     <p class="text-sm text-slate-400">London Gatwick (LGW) → Ahmedabad (AMD)</p>
     <div class="mt-3 flex items-center justify-center gap-2">
       <span class="pulse-dot h-2 w-2 rounded-full bg-emerald-400"></span>
-      <span id="statusPill" class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-300">Scheduled</span>
+      <span id="statusPill" class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-300">Loading</span>
     </div>
   </header>
 
-  <!-- SerpApi flight status -->
-  <section class="card mt-4 rounded-3xl p-4">
+  <!-- 2. Landing -->
+  <section class="card rounded-3xl p-5">
+    <div class="text-xs font-bold uppercase tracking-widest text-emerald-300">Lands in Ahmedabad</div>
+    <div id="landingTime" class="mt-1 text-5xl font-black leading-none text-white">—</div>
+    <div id="landingDate" class="mt-2 text-sm font-semibold text-slate-300">—</div>
+    <div id="landingNote" class="mt-1 text-xs text-slate-400">—</div>
+
+    <div class="mt-4 grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-slate-900/70 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Time to landing</div>
+        <div id="arrivalCountdown" class="mt-1 text-xl font-black text-emerald-300">—</div>
+      </div>
+      <div class="rounded-2xl bg-sky-500/10 p-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Airport pickup</div>
+        <div id="pickupTime" class="mt-1 text-xl font-black text-white">—</div>
+        <div class="text-[10px] text-slate-400">about 40 min after landing</div>
+      </div>
+    </div>
+    <div id="noteBanner" class="mt-3 hidden rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-200"></div>
+  </section>
+
+  <!-- 3. Flight status -->
+  <section class="card rounded-3xl p-4">
     <div class="flex items-center justify-between">
       <div class="text-[11px] font-bold uppercase tracking-widest text-sky-300">Flight status</div>
       <div id="serpUpdated" class="text-[10px] font-semibold text-slate-400">Loading…</div>
     </div>
-    <div id="serpStatus" class="mt-2 text-2xl font-black text-white">—</div>
-    <div id="serpDeparture" class="mt-3 rounded-2xl bg-slate-900/70 p-3 text-sm text-slate-300">Departure: —</div>
-    <div id="serpArrival" class="mt-2 rounded-2xl bg-slate-900/70 p-3 text-sm text-slate-300">Arrival: —</div>
-    <div id="serpDelay" class="mt-2 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-200">Delay: —</div>
+    <div class="mt-3 rounded-2xl bg-slate-900/70 p-3">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Departure • London Gatwick</div>
+      <div id="depMain" class="mt-1 text-base font-black text-white">—</div>
+      <div id="depSub" class="text-xs text-slate-400"></div>
+    </div>
+    <div class="mt-2 rounded-2xl bg-slate-900/70 p-3">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Arrival • Ahmedabad</div>
+      <div id="arrMain" class="mt-1 text-base font-black text-white">—</div>
+      <div id="arrSub" class="text-xs text-slate-400"></div>
+    </div>
   </section>
 
-  <!-- Hero: arrival first -->
-  <section class="card mt-4 rounded-3xl p-5">
-    <div class="text-xs font-bold uppercase tracking-widest text-emerald-300">Arrival • Ahmedabad</div>
-    <div id="landingTime" class="mt-1 text-5xl font-black leading-none text-white">04:10 AM</div>
-    <div class="mt-2 text-sm font-semibold text-slate-300">Tuesday, 1 December 2026 • IST</div>
-    <div class="mt-1 text-xs text-slate-400">Ahmedabad Airport (AMD) • Terminal 2 (International)</div>
-
-    <div class="mt-4 flex items-center justify-between rounded-2xl bg-slate-900/70 p-3">
-      <div class="pr-2">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live radar sync</div>
-        <div id="syncStatus" class="mt-0.5 text-xs font-semibold text-slate-300">Connecting…</div>
-      </div>
-      <button id="syncBtn" class="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 active:scale-95">Sync now</button>
-    </div>
-
-    <div class="mt-4 grid grid-cols-2 gap-3">
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400" id="departLabel">Departs LGW in</div>
-        <div id="departCountdown" class="mt-1 text-xl font-black text-white">—</div>
-      </div>
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Lands in AMD in</div>
-        <div id="arrivalCountdown" class="mt-1 text-xl font-black text-emerald-300">—</div>
-      </div>
-    </div>
-
-    <div class="mt-3 rounded-2xl bg-sky-500/10 p-3">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Estimated airport pickup</div>
-      <div id="pickupTime" class="mt-1 text-lg font-black text-white">04:50 AM IST</div>
-      <div class="text-xs text-slate-400">Approximately 40 minutes after landing</div>
-    </div>
-
-    <div id="noteBanner" class="mt-3 hidden rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-200"></div>
-  </section>
-
-  <!-- Map -->
-  <section class="card mt-4 overflow-hidden rounded-3xl">
+  <!-- 4. Map -->
+  <section class="card overflow-hidden rounded-3xl">
     <div class="map-wrap relative bg-slate-950">
       <svg id="map" class="absolute inset-0 h-full w-full"></svg>
       <div class="pointer-events-none absolute left-3 top-3 rounded-full bg-slate-950/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">AI160 • LGW → AMD</div>
     </div>
-    <div class="grid grid-cols-2 gap-3 p-4">
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Distance flown</div>
-        <div id="distFlown" class="mt-1 text-lg font-black text-white">—</div>
+    <div class="p-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-slate-900/70 p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Flown</div>
+          <div id="distFlown" class="mt-1 text-lg font-black text-white">—</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/70 p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Remaining</div>
+          <div id="distRemaining" class="mt-1 text-lg font-black text-white">—</div>
+        </div>
       </div>
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Remaining</div>
-        <div id="distRemaining" class="mt-1 text-lg font-black text-white">—</div>
+      <div id="liveStats" class="mt-3 hidden grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-slate-900/70 p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Altitude</div>
+          <div id="altitude" class="mt-1 text-lg font-black text-white">—</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/70 p-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ground speed</div>
+          <div id="groundSpeed" class="mt-1 text-lg font-black text-white">—</div>
+        </div>
       </div>
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Altitude</div>
-        <div id="altitude" class="mt-1 text-lg font-black text-white">—</div>
-      </div>
-      <div class="rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ground speed</div>
-        <div id="groundSpeed" class="mt-1 text-lg font-black text-white">—</div>
-      </div>
-      <div class="col-span-2 rounded-2xl bg-slate-900/70 p-3">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aircraft</div>
-        <div class="mt-1 text-lg font-black text-white">Boeing 777-300ER</div>
+      <div class="mt-3 flex items-center justify-between gap-3">
+        <div id="radarNote" class="text-xs text-slate-400">Checking live radar…</div>
+        <button id="syncBtn" class="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 active:scale-95">Refresh</button>
       </div>
     </div>
   </section>
 
-  <!-- Schedule -->
-  <section class="mt-4 grid gap-3">
-    <div class="card rounded-3xl p-4">
-      <div class="flex items-start justify-between">
-        <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Arrival • India</div>
-          <div id="arrivalTime" class="mt-1 text-2xl font-black text-white">04:10 AM IST</div>
-          <div class="text-xs text-slate-400">Tuesday, 1 December 2026</div>
-        </div>
-        <div class="text-right">
-          <div class="text-sm font-bold text-white">AMD</div>
-          <div class="text-xs text-slate-400">Terminal 2</div>
-        </div>
-      </div>
-    </div>
-    <div class="card rounded-3xl p-4">
-      <div class="flex items-start justify-between">
-        <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Departure • UK</div>
-          <div id="departureTime" class="mt-1 text-2xl font-black text-white">01:30 PM GMT</div>
-          <div class="text-xs text-slate-400">Monday, 30 November 2026</div>
-        </div>
-        <div class="text-right">
-          <div class="text-sm font-bold text-white">LGW</div>
-          <div class="text-xs text-slate-400">South Terminal</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Clocks -->
-  <section class="card mt-4 rounded-3xl p-4">
+  <!-- 5. Clocks -->
+  <section class="card rounded-3xl p-4">
     <div class="grid grid-cols-2 gap-3 text-center">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Ahmedabad</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Ahmedabad (IST)</div>
         <div id="istClock" class="mt-1 text-2xl font-black text-white">—</div>
-        <div class="text-xs text-slate-400">IST</div>
       </div>
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">London</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">London (GMT)</div>
         <div id="gmtClock" class="mt-1 text-2xl font-black text-white">—</div>
-        <div class="text-xs text-slate-400">GMT</div>
       </div>
     </div>
   </section>
 
-  <!-- Wishes / sharing -->
-  <section class="card mt-4 rounded-3xl p-4">
+  <!-- 6. Wishes / sharing -->
+  <section class="card rounded-3xl p-4">
     <button id="wishBtn" class="w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 px-4 py-4 text-base font-black text-white shadow-lg shadow-rose-500/25 active:scale-[.98]">
       ❤️ Send Love & Safe Flight Wishes
     </button>
     <div class="mt-2 text-center text-sm text-slate-300"><span id="wishCount">0</span> wishes sent</div>
-
     <div class="mt-4 grid grid-cols-2 gap-3">
       <a id="whatsappBtn" target="_blank" rel="noopener" class="rounded-2xl bg-emerald-500 px-3 py-3 text-center text-sm font-black text-slate-950 active:scale-95">Share on WhatsApp</a>
       <button id="copyBtn" class="rounded-2xl bg-slate-800 px-3 py-3 text-sm font-black text-white active:scale-95">Copy status</button>
     </div>
   </section>
 
-  <p class="mt-6 text-center text-xs text-slate-500">Flight details are informational. Live positions depend on public ADS-B coverage.</p>
+  <p class="text-center text-[11px] text-slate-500">Flight status from Google flight data via SerpApi. Live position depends on public ADS-B coverage.</p>
 </div>
 
 <script>
 const params = new URLSearchParams(location.search);
 const flightMode = params.get('flight') === 'nov28' ? 'nov28' : 'nov30';
 const flights = {
-  nov30: {
-    callsign:'AIC160', flight:'AI160', dep:{t:'2026-11-30T13:30:00Z', airport:'LGW', terminal:'South Terminal', gate:'—'},
-    arr:{t:'2026-12-01T04:10:00+05:30', airport:'AMD', terminal:'Terminal 2 (International)', baggage:'—'},
-    durationMin:550
-  },
-  nov28: {
-    callsign:'AIC160', flight:'AI160', dep:{t:'2026-11-28T13:55:00Z', airport:'LGW', terminal:'South Terminal', gate:'31'},
-    arr:{t:'2026-11-29T04:35:00+05:30', airport:'AMD', terminal:'Terminal 2', baggage:'Belt 6'},
-    durationMin:560
-  }
+  nov30: { dep:'2026-11-30T13:30:00Z', arr:'2026-12-01T04:10:00+05:30' },
+  nov28: { dep:'2026-11-28T13:55:00Z', arr:'2026-11-29T04:35:00+05:30' }
 };
 const F = flights[flightMode];
+const CALLSIGN = 'AIC160';
 const LGW=[-0.1821,51.1537], AMD=[72.6347,23.0772];
 const R_EARTH=6371;
+const IST='Asia/Kolkata', LON='Europe/London';
+const TZ_LABEL={'Europe/London':'GMT','Asia/Kolkata':'IST'};
 const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const $=id=>document.getElementById(id);
 
 function gcDistance(a,b){
   const dLat=rad(b[1]-a[1]), dLon=rad(b[0]-a[0]);
@@ -217,7 +175,13 @@ function interpolate(a,b,f){
   const z=A*Math.sin(rad(a[1])) + B*Math.sin(rad(b[1]));
   return [deg(Math.atan2(y,x)), deg(Math.atan2(z,Math.sqrt(x*x+y*y)))];
 }
+function bearing(a,b){
+  const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1]));
+  const x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0]));
+  return deg(Math.atan2(y,x));
+}
 const totalKm=gcDistance(LGW,AMD);
+
 const overrides={
   status:params.get('status')||'Auto',
   eta:params.get('eta')||'',
@@ -226,87 +190,91 @@ const overrides={
   note:params.get('note')||'',
   wishes:Number(params.get('wishes')||0)
 };
-let live=null, lastSync=null, mapReady=false, flownPath, planeMarker;
+
+let serp=null, live=null, mapReady=false, flownPath, planeMarker, syncing=false;
 
 function fmtTime(d,tz){ return new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:tz}).format(d); }
 function fmtDate(d,tz){ return new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:tz}).format(d); }
 function countdown(ms){
-  if(ms<=0) return 'Arrived';
-  const s=Math.floor(ms/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), sec=s%60;
-  return (d?d+'d ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+  if(ms<=0) return 'Landed';
+  const s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=s%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+function delayText(m){
+  if(m==null||isNaN(m)) return '';
+  if(m<0) return Math.abs(m)+' min early';
+  if(m>0) return m+' min late';
+  return 'on time';
 }
 
-function applyOverrides(){
-  const dep=new Date(F.dep.t), scheduledArr=new Date(F.arr.t);
-  let arrival=scheduledArr, status=overrides.status;
-  const delayMin=Number(overrides.delay)||0;
+function plan(){
+  let dep=new Date(F.dep), sched=new Date(F.arr), arr=sched;
+  if(serp && flightMode==='nov30'){
+    if(serp.departure && serp.departure.time) dep=new Date(serp.departure.time);
+    if(serp.arrival && serp.arrival.time) arr=new Date(serp.arrival.time);
+  }
   if(overrides.eta){
     const e=overrides.eta;
     if(/^\d{1,2}:\d{2}$/.test(e)){
-      const ymd=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(scheduledArr);
-      const parts=e.split(':');
-      let cand=new Date(ymd+'T'+parts[0].padStart(2,'0')+':'+parts[1]+':00+05:30');
+      const ymd=new Intl.DateTimeFormat('en-CA',{timeZone:IST}).format(sched);
+      const p=e.split(':');
+      let cand=new Date(ymd+'T'+p[0].padStart(2,'0')+':'+p[1]+':00+05:30');
       if(!isNaN(cand)){
-        if(cand.getTime()<scheduledArr.getTime()-12*3600000) cand=new Date(cand.getTime()+86400000);
-        arrival=cand;
+        if(cand.getTime()<sched.getTime()-12*3600000) cand=new Date(cand.getTime()+86400000);
+        arr=cand;
       }
-    } else {
-      const d=new Date(e);
-      if(!isNaN(d)) arrival=d;
-    }
-  } else if(delayMin) arrival=new Date(scheduledArr.getTime()+delayMin*60000);
+    } else { const d=new Date(e); if(!isNaN(d)) arr=d; }
+  } else if(Number(overrides.delay)) arr=new Date(sched.getTime()+Number(overrides.delay)*60000);
+  return {dep,arr,sched};
+}
 
-  if(status==='Auto'){
-    const now=Date.now();
-    status = now<dep.getTime()-30*60000 ? 'Scheduled'
-      : now<dep.getTime() ? 'Boarding'
-      : now<arrival.getTime() ? 'In Flight' : 'Landed Safely';
-  }
-  const map={ 'Scheduled':'Scheduled','Boarding Now':'Boarding','Delayed':'Delayed','In Flight':'In Flight','Landed Safely':'Landed' };
-  const label=map[status]||status;
-  document.getElementById('statusPill').textContent=label;
-
-  document.getElementById('landingTime').textContent=fmtTime(arrival,'Asia/Kolkata');
-  document.getElementById('arrivalTime').textContent=fmtTime(arrival,'Asia/Kolkata')+' IST';
-  document.getElementById('pickupTime').textContent=fmtTime(new Date(arrival.getTime()+40*60000),'Asia/Kolkata')+' IST';
-  document.getElementById('departureTime').textContent=fmtTime(dep,'Europe/London')+' GMT';
-
-  const gate=overrides.gate||F.dep.gate;
-  let banner=[];
-  if(gate && gate!=='—') banner.push('Departure gate: '+gate);
-  if(delayMin) banner.push('Reported delay: '+delayMin+' min');
-  if(F.arr.baggage && F.arr.baggage!=='—') banner.push('Baggage: '+F.arr.baggage);
-  if(overrides.note) banner.push(overrides.note);
-  const nb=document.getElementById('noteBanner');
-  if(banner.length){ nb.textContent=banner.join(' • '); nb.classList.remove('hidden'); } else nb.classList.add('hidden');
-  return {dep,arrival,status:label};
+function statusLabel(dep,arr){
+  if(overrides.status!=='Auto') return overrides.status;
+  const now=Date.now();
+  const arrStatus=(serp&&serp.arrival&&serp.arrival.status)||'';
+  if(/land|arrived/i.test(arrStatus) || now>=arr.getTime()) return 'Landed';
+  if(now>=dep.getTime()) return 'In flight';
+  if(now>=dep.getTime()-30*60000) return 'Boarding';
+  return 'Scheduled';
 }
 
 function render(){
-  const {dep,arrival,status}=applyOverrides();
+  const {dep,arr,sched}=plan();
   const now=Date.now();
-  document.getElementById('departCountdown').textContent=countdown(dep.getTime()-now);
-  document.getElementById('arrivalCountdown').textContent=countdown(arrival.getTime()-now);
-  document.getElementById('departLabel').textContent = now>=dep.getTime() ? 'Departed LGW' : 'Departs LGW in';
+  const label=statusLabel(dep,arr);
+  const serpState=(serp&&serp.status&&flightMode==='nov30')?' • '+serp.status:'';
+  $('statusPill').textContent=label+serpState;
 
-  document.getElementById('istClock').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kolkata'}).format(now);
-  document.getElementById('gmtClock').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Europe/London'}).format(now);
+  $('landingTime').textContent=fmtTime(arr,IST);
+  $('landingDate').textContent=fmtDate(arr,IST)+' • IST';
+  const diff=Math.round((arr.getTime()-sched.getTime())/60000);
+  $('landingNote').textContent='Scheduled '+fmtTime(sched,IST)+(diff!==0?' • '+delayText(diff):' • on time');
+  $('arrivalCountdown').textContent=countdown(arr.getTime()-now);
+  $('pickupTime').textContent=fmtTime(new Date(arr.getTime()+40*60000),IST);
+
+  const banner=[];
+  if(overrides.gate) banner.push('Departure gate: '+overrides.gate);
+  if(overrides.note) banner.push(overrides.note);
+  const nb=$('noteBanner');
+  if(banner.length){ nb.textContent=banner.join(' • '); nb.classList.remove('hidden'); } else nb.classList.add('hidden');
+
+  $('istClock').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:IST}).format(now);
+  $('gmtClock').textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:LON}).format(now);
 
   let pos, frac;
-  if(live && live.lat!=null && live.lon!=null){
-    pos=[live.lon, live.lat];
+  if(live){
+    pos=[live.lon,live.lat];
     frac=Math.max(0,Math.min(1,1-gcDistance(pos,AMD)/totalKm));
-    document.getElementById('altitude').textContent=live.alt!=null?Math.round(live.alt)+' ft':'—';
-    document.getElementById('groundSpeed').textContent=live.gs!=null?Math.round(live.gs)+' kt':'—';
+    $('liveStats').classList.remove('hidden');
+    $('altitude').textContent=live.alt!=null?Math.round(live.alt).toLocaleString()+' ft':'—';
+    $('groundSpeed').textContent=live.gs!=null?Math.round(live.gs)+' kt':'—';
   } else {
-    const elapsed=(now-dep.getTime())/(arrival.getTime()-dep.getTime());
-    frac=Math.max(0,Math.min(1,elapsed));
+    frac=Math.max(0,Math.min(1,(now-dep.getTime())/(arr.getTime()-dep.getTime())));
     pos=interpolate(LGW,AMD,frac);
-    document.getElementById('altitude').textContent='—';
-    document.getElementById('groundSpeed').textContent='—';
+    $('liveStats').classList.add('hidden');
   }
-  document.getElementById('distFlown').textContent=Math.round(totalKm*frac)+' km';
-  document.getElementById('distRemaining').textContent=Math.round(totalKm*(1-frac))+' km';
+  $('distFlown').textContent=Math.round(totalKm*frac).toLocaleString()+' km';
+  $('distRemaining').textContent=Math.round(totalKm*(1-frac)).toLocaleString()+' km';
   if(mapReady && planeMarker) planeMarker.attr('transform',`translate(${projection(pos)}) rotate(${bearing(pos,AMD)})`);
   if(mapReady && flownPath && window.pathGen){
     if(frac>0.002){
@@ -315,11 +283,33 @@ function render(){
       flownPath.attr('d',window.pathGen({type:'LineString',coordinates:pts}));
     } else flownPath.attr('d',null);
   }
+  $('whatsappBtn').href='https://wa.me/?text='+encodeURIComponent(statusMessage());
 }
-function bearing(a,b){
-  const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1]));
-  const x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0]));
-  return deg(Math.atan2(y,x));
+
+function describe(point,fallbackTime,fallbackTz){
+  if(!point){
+    const tz=fallbackTz;
+    return {main:'Scheduled '+fmtTime(new Date(fallbackTime),tz)+' '+TZ_LABEL[tz],sub:''};
+  }
+  const tz=point.timezone||'UTC';
+  const tzl=TZ_LABEL[tz]||'';
+  const main=(point.status||'Time')+' '+fmtTime(new Date(point.time),tz)+' '+tzl;
+  const parts=[];
+  if(point.scheduled_time) parts.push('Scheduled '+fmtTime(new Date(point.scheduled_time),tz)+' '+tzl);
+  const d=delayText(point.delay_minutes);
+  if(d) parts.push(d);
+  if(point.terminal) parts.push('Terminal '+point.terminal);
+  if(point.gate) parts.push('Gate '+point.gate);
+  return {main:main,sub:parts.join(' • ')};
+}
+
+function updateStatusCard(){
+  const ok=serp&&serp.departure&&serp.arrival&&flightMode==='nov30';
+  const d=describe(ok?serp.departure:null,F.dep,LON);
+  const a=describe(ok?serp.arrival:null,F.arr,IST);
+  $('depMain').textContent=d.main; $('depSub').textContent=d.sub;
+  $('arrMain').textContent=a.main; $('arrSub').textContent=a.sub;
+  $('serpUpdated').textContent=(ok&&serp.updated_at)?'Updated '+fmtTime(new Date(serp.updated_at),LON)+' GMT':(ok?'':'Waiting for flight data');
 }
 
 async function fetchJson(url){
@@ -329,25 +319,27 @@ async function fetchJson(url){
     const r=await fetch(url,{cache:'no-store',signal:controller.signal});
     if(!r.ok) throw new Error('HTTP '+r.status);
     return await r.json();
-  } finally{
-    clearTimeout(timer);
-  }
+  } finally { clearTimeout(timer); }
+}
+
+async function loadSerp(){
+  if(flightMode!=='nov30'){ updateStatusCard(); return; }
+  try{
+    const data=await fetchJson('flight-status.json?t='+Date.now());
+    serp=(data&&data.status&&data.departure&&data.arrival)?data:null;
+  }catch(e){ serp=null; }
+  updateStatusCard();
+  render();
 }
 
 function extractAircraft(json){
-  const list=json?.ac||json?.aircraft||json?.data||[];
-  const matches=(Array.isArray(list)?list:[]).filter(a=>a && a.lat!=null && a.lon!=null);
+  const list=json&&(json.ac||json.aircraft||json.data)||[];
+  const matches=(Array.isArray(list)?list:[]).filter(a=>a&&a.lat!=null&&a.lon!=null);
   if(!matches.length) return null;
   matches.sort((a,b)=>(a.seen_pos??a.seen??999)-(b.seen_pos??b.seen??999));
   const ac=matches[0];
   const alt=ac.alt_baro==='ground'?0:(Number(ac.alt_baro)||Number(ac.alt_geom)||null);
-  return {
-    lat:Number(ac.lat),
-    lon:Number(ac.lon),
-    alt:Number.isFinite(alt)?alt:null,
-    gs:Number(ac.gs)||null,
-    seen:Number(ac.seen_pos??ac.seen??0)
-  };
+  return {lat:Number(ac.lat),lon:Number(ac.lon),alt:Number.isFinite(alt)?alt:null,gs:Number(ac.gs)||null};
 }
 
 async function raceEndpoint(url){
@@ -359,77 +351,34 @@ async function raceEndpoint(url){
     ['direct',url]
   ];
   const jobs=attempts.map(async([name,attempt])=>{
-    try{
-      const json=await fetchJson(attempt);
-      const aircraft=extractAircraft(json);
-      if(aircraft) return {source:name,aircraft};
-      throw new Error('no aircraft');
-    }catch(error){
-      const reason=error?.name==='AbortError'?'timeout':(error?.message||'network blocked');
-      throw new Error(name+': '+reason);
-    }
+    const json=await fetchJson(attempt);
+    const aircraft=extractAircraft(json);
+    if(!aircraft) throw new Error('no aircraft');
+    return {source:name,aircraft};
   });
-  try{
-    return await Promise.any(jobs);
-  }catch(error){
-    return {reason:error?.message||'all routes failed'};
-  }
+  try{ return await Promise.any(jobs); } catch(e){ return null; }
 }
 
-let syncing=false;
-async function sync(){
+async function syncRadar(){
   if(syncing) return;
   syncing=true;
-  const status=document.getElementById('syncStatus');
-  status.textContent='Syncing… (up to 8 seconds)';
-  const callsign=F.callsign;
+  $('radarNote').textContent='Checking live radar…';
   const endpoints=[
-    ['adsb.lol',`https://api.adsb.lol/v2/callsign/${callsign}`],
-    ['airplanes.live',`https://api.airplanes.live/v2/callsign/${callsign}`],
-    ['adsb.one',`https://api.adsb.one/v2/callsign/${callsign}`]
+    ['adsb.lol','https://api.adsb.lol/v2/callsign/'+CALLSIGN],
+    ['airplanes.live','https://api.airplanes.live/v2/callsign/'+CALLSIGN],
+    ['adsb.one','https://api.adsb.one/v2/callsign/'+CALLSIGN]
   ];
-  const results=await Promise.all(endpoints.map(async([name,endpoint])=>[name,await raceEndpoint(endpoint)]));
-  const success=results.find(([,result])=>result.aircraft);
-  if(success){
-    const [name,result]=success;
-    live=result.aircraft;
-    lastSync=new Date();
-    status.textContent='Live position received • '+name+' via '+result.source+' • '+fmtTime(lastSync,'Europe/London')+' GMT';
-    render();
-    syncing=false;
-    return;
+  const results=await Promise.all(endpoints.map(async([name,url])=>[name,await raceEndpoint(url)]));
+  const hit=results.find(([,r])=>r);
+  if(hit){
+    live=hit[1].aircraft;
+    $('radarNote').textContent='Live radar position • '+hit[0]+' • '+fmtTime(new Date(),LON)+' GMT';
+  } else {
+    live=null;
+    $('radarNote').textContent='Live radar unavailable • position estimated from flight times';
   }
-  live=null;
-  status.textContent='Using scheduled route • '+results.map(([name,result])=>name+': '+(result.reason||'unavailable')).join(' • ');
-  render();
   syncing=false;
-}
-
-function airportText(airport){
-  if(!airport) return '—';
-  const parts=[];
-  if(airport.name) parts.push(airport.name);
-  if(airport.id) parts.push('('+airport.id+')');
-  if(airport.time) parts.push(new Date(airport.time).toLocaleString('en-GB',{timeZone:airport.timezone||'UTC'}));
-  if(airport.terminal) parts.push('Terminal '+airport.terminal);
-  if(airport.gate) parts.push('Gate '+airport.gate);
-  return parts.join(' • ') || '—';
-}
-
-async function updateSerpStatus(){
-  try{
-    const data=await fetchJson('flight-status.json?t='+Date.now());
-    document.getElementById('serpStatus').textContent=data.status||'Status unavailable';
-    document.getElementById('serpDeparture').textContent='Departure: '+airportText(data.departure);
-    document.getElementById('serpArrival').textContent='Arrival: '+airportText(data.arrival);
-    const depDelay=data.departure?.delay_minutes;
-    const arrDelay=data.arrival?.delay_minutes;
-    document.getElementById('serpDelay').textContent='Delay: departure '+(depDelay!=null?depDelay+' min':'—')+' • arrival '+(arrDelay!=null?arrDelay+' min':'—');
-    document.getElementById('serpUpdated').textContent=data.updated_at?('Updated '+new Date(data.updated_at).toLocaleString('en-GB',{timeZone:'Europe/London'})+' GMT'):'Updated time unavailable';
-  }catch(error){
-    document.getElementById('serpStatus').textContent='Status unavailable';
-    document.getElementById('serpUpdated').textContent='Could not load flight-status.json';
-  }
+  render();
 }
 
 function initMap(){
@@ -440,19 +389,16 @@ function initMap(){
   window.pathGen=path;
   const g=svg.append('g');
   g.append('path').attr('d',path({type:'Sphere'})).attr('fill','#0b1220').attr('stroke','#1e293b');
-  const graticule=d3.geoGraticule10();
-  g.append('path').attr('d',path(graticule)).attr('fill','none').attr('stroke','rgba(148,163,184,.13)');
+  g.append('path').attr('d',path(d3.geoGraticule10())).attr('fill','none').attr('stroke','rgba(148,163,184,.13)');
   fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
     .then(r=>r.json())
     .then(topo=>{
       const countries=topojson.feature(topo,topo.objects.countries).features;
       g.selectAll('path.country').data(countries).join('path')
         .attr('class','country').attr('d',path)
-        .attr('fill','#111c31').attr('stroke','rgba(148,163,184,.18)')
-        .attr('stroke-width',.4)
+        .attr('fill','#111c31').attr('stroke','rgba(148,163,184,.18)').attr('stroke-width',.4)
         .each(function(d){ if(['United Kingdom','India'].includes(d.properties.name)) d3.select(this).attr('fill','#134e4a').attr('stroke','#34d399').attr('stroke-width',.8); });
-      const route={type:'LineString',coordinates:[LGW,AMD]};
-      g.append('path').attr('d',path(route)).attr('fill','none').attr('stroke','rgba(52,211,153,.35)').attr('stroke-width',2).attr('stroke-dasharray','5 6');
+      g.append('path').attr('d',path({type:'LineString',coordinates:[LGW,AMD]})).attr('fill','none').attr('stroke','rgba(52,211,153,.35)').attr('stroke-width',2).attr('stroke-dasharray','5 6');
       flownPath=g.append('path').attr('fill','none').attr('stroke','#34d399').attr('stroke-width',3).attr('stroke-linecap','round');
       planeMarker=g.append('g').attr('transform',`translate(${projection(LGW)})`);
       planeMarker.append('circle').attr('r',9).attr('fill','rgba(52,211,153,.18)');
@@ -470,43 +416,38 @@ function spawnHeart(x,y){
   document.body.appendChild(h); setTimeout(()=>h.remove(),1700);
 }
 function updateWishes(){
-  document.getElementById('wishCount').textContent=overrides.wishes.toLocaleString();
+  $('wishCount').textContent=overrides.wishes.toLocaleString();
   const u=new URL(location.href); u.searchParams.set('wishes',overrides.wishes); history.replaceState(null,'',u);
 }
-document.getElementById('avatarBtn').addEventListener('click',e=>{
-  const a=document.getElementById('avatar'); a.classList.remove('boing'); void a.offsetWidth; a.classList.add('boing');
+$('avatarBtn').addEventListener('click',e=>{
+  const a=$('avatar'); a.classList.remove('boing'); void a.offsetWidth; a.classList.add('boing');
   for(let i=0;i<5;i++) setTimeout(()=>spawnHeart(e.clientX+(Math.random()*80-40),e.clientY+(Math.random()*40-20)),i*70);
   overrides.wishes++; updateWishes();
 });
-document.getElementById('wishBtn').addEventListener('click',e=>{
+$('wishBtn').addEventListener('click',e=>{
   for(let i=0;i<8;i++) setTimeout(()=>spawnHeart(e.clientX+(Math.random()*140-70),e.clientY+(Math.random()*60-30)),i*55);
   overrides.wishes++; updateWishes();
 });
-document.getElementById('syncBtn').addEventListener('click',sync);
+$('syncBtn').addEventListener('click',()=>{ loadSerp(); syncRadar(); });
 
 function statusMessage(){
-  const landing=document.getElementById('landingTime').textContent;
-  const pickup=document.getElementById('pickupTime').textContent.replace(' IST','');
-  const remaining=document.getElementById('arrivalCountdown').textContent;
-  const serp=document.getElementById('serpStatus').textContent;
-  return `Damini’s Air India flight AI160 update ✈️\nStatus: ${serp}\nLondon Gatwick (LGW) → Ahmedabad (AMD)\n\nLanding in Ahmedabad: ${landing} IST\nEstimated airport pickup: ${pickup} IST\nTime until landing: ${remaining}\n\nTrack live: ${location.href}`;
+  return `Damini’s Air India flight AI160 update ✈️\nStatus: ${$('statusPill').textContent}\nLondon Gatwick (LGW) → Ahmedabad (AMD)\n\nLanding in Ahmedabad: ${$('landingTime').textContent} IST\nAirport pickup: ${$('pickupTime').textContent} IST\nTime to landing: ${$('arrivalCountdown').textContent}\n\nTrack live: ${location.href}`;
 }
-document.getElementById('whatsappBtn').href='https://wa.me/?text='+encodeURIComponent(statusMessage());
-document.getElementById('copyBtn').addEventListener('click',async()=>{
-  try{ await navigator.clipboard.writeText(statusMessage()); document.getElementById('copyBtn').textContent='Copied!'; setTimeout(()=>document.getElementById('copyBtn').textContent='Copy status',1600);}catch(e){}
+$('copyBtn').addEventListener('click',async()=>{
+  try{ await navigator.clipboard.writeText(statusMessage()); $('copyBtn').textContent='Copied!'; setTimeout(()=>$('copyBtn').textContent='Copy status',1600);}catch(e){}
 });
 
 function loadPhoto(){
-  const p = localStorage.getItem('damini_bobble_photo') || 'damini-bobble.jpg';
-  const img = document.getElementById('avatarImg');
-  img.onload = () => {
-    img.classList.remove('hidden');
-    document.getElementById('avatarFallback').classList.add('hidden');
-  };
-  img.src = p;
+  const p=localStorage.getItem('damini_bobble_photo')||'damini-bobble.jpg';
+  const img=$('avatarImg');
+  img.onload=()=>{ img.classList.remove('hidden'); $('avatarFallback').classList.add('hidden'); };
+  img.src=p;
 }
-loadPhoto(); updateWishes(); initMap(); render(); sync(); updateSerpStatus();
-setInterval(render,1000); setInterval(sync,60000); setInterval(updateSerpStatus,60000);
+
+loadPhoto(); updateWishes(); updateStatusCard(); initMap(); render(); loadSerp(); syncRadar();
+setInterval(render,1000);
+setInterval(loadSerp,60000);
+setInterval(syncRadar,60000);
 </script>
 </body>
 </html>
