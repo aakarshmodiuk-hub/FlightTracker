@@ -104,11 +104,73 @@ jobs:
               json.dump(public, handle, indent=2)
           PY
 
+      - name: Fetch live aircraft position
+        if: steps.gate.outputs.active == 'true'
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import datetime, json, urllib.request
+
+          CALLSIGN = 'AIC160'
+          SOURCES = [
+              ('airplanes.live', 'https://api.airplanes.live/v2/callsign/' + CALLSIGN,
+               'Position data from airplanes.live. See https://airplanes.live/terms-of-use/'),
+              ('adsb.one', 'https://api.adsb.one/v2/callsign/' + CALLSIGN,
+               'Position data from adsb.one. See its terms of use.'),
+              ('adsb.lol', 'https://api.adsb.lol/v2/callsign/' + CALLSIGN,
+               'Contains data from adsb.lol, made available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Source: https://adsb.lol'),
+          ]
+
+          result = {
+              'callsign': CALLSIGN,
+              'found': False,
+              'fetched_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'attempts': [],
+          }
+
+          for name, url, notice in SOURCES:
+              try:
+                  request = urllib.request.Request(url, headers={'User-Agent': 'FlightTracker/1.0 (personal family tracker)'})
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      data = json.load(response)
+              except Exception as error:
+                  result['attempts'].append(name + ': ' + str(error))
+                  continue
+              aircraft = [a for a in (data.get('ac') or data.get('aircraft') or []) if a.get('lat') is not None and a.get('lon') is not None]
+              if not aircraft:
+                  result['attempts'].append(name + ': no aircraft with a position')
+                  continue
+              aircraft.sort(key=lambda a: a.get('seen_pos', a.get('seen', 999)) or 0)
+              ac = aircraft[0]
+              alt = ac.get('alt_baro')
+              if alt == 'ground':
+                  alt = 0
+              if not isinstance(alt, (int, float)):
+                  alt = ac.get('alt_geom') if isinstance(ac.get('alt_geom'), (int, float)) else None
+              result.update({
+                  'found': True,
+                  'source': name,
+                  'notice': notice,
+                  'lat': ac.get('lat'),
+                  'lon': ac.get('lon'),
+                  'alt_ft': alt,
+                  'gs_kt': ac.get('gs'),
+                  'track_deg': ac.get('track'),
+                  'seen_pos_s': ac.get('seen_pos', ac.get('seen')),
+              })
+              result['attempts'].append(name + ': position found')
+              break
+
+          with open('flight-position.json', 'w') as handle:
+              json.dump(result, handle, indent=2)
+          PY
+
       - name: Commit status
         if: steps.gate.outputs.active == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add flight-status.json
-          git diff --cached --quiet || git commit -m "Update AI160 flight status"
+          if [ -f flight-position.json ]; then git add flight-position.json; fi
+          git diff --cached --quiet || git commit -m "Update AI160 flight data"
           git push
